@@ -1,0 +1,58 @@
+{
+  "name": "leadgen-system",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "dev:api": "tsx server/src/index.ts",
+    "dev:all": "concurrently \"npm run dev:api\" \"npm run dev -- --port 5173\"",
+    "db:up": "docker compose up -d postgres redis",
+    "db:down": "docker compose down",
+    "db:migrate": "tsx server/src/db/runMigrations.ts",
+    "db:seed": "tsx server/src/db/runSeed.ts",
+    "db:migrate:prisma": "prisma migrate dev --name init",
+    "db:seed:prisma": "prisma db seed",
+    "build": "vite build",
+    "build:api": "tsc -p server/tsconfig.json",
+    "build:all": "npm run build:api && npm run build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.8.0",
+    "@prisma/client": "^7.8.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "bullmq": "^5.34.1",
+    "concurrently": "^9.1.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "imapflow": "^1.4.3",
+    "ioredis": "^5.4.2",
+    "lucide-react": "^0.468.0",
+    "mailparser": "^3.9.12",
+    "nodemailer": "^6.9.16",
+    "pg": "^8.13.1",
+    "playwright": "^1.49.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^3.9.0",
+    "tsx": "^4.19.2",
+    "vite": "^6.0.7",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.5",
+    "@types/nodemailer": "^6.4.17",
+    "@types/pg": "^8.11.10",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "prisma": "^7.8.0",
+    "typescript": "^5.7.2"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  }
+}

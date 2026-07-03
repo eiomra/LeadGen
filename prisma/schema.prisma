@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           BigInt   @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("users")
+}
+
+model Lead {
+  id        BigInt   @id @default(autoincrement())
+  firstName String?  @map("first_name")
+  lastName  String?  @map("last_name")
+  email     String?
+  company   String?
+  website   String?
+  phone     String?
+  source    String   @default("Manual")
+  status    String   @default("New")
+  segment   String?
+  score     Int      @default(70)
+  raw       Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  verificationResults VerificationResult[]
+  outboxItems         Outbox[]
+  inboxMessages       InboxMessage[]
+
+  @@index([email])
+  @@index([status])
+  @@index([source])
+  @@map("leads")
+}
+
+model Workspace {
+  id          BigInt   @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("workspaces")
+}
+
+model Import {
+  id           BigInt   @id @default(autoincrement())
+  fileName     String   @map("file_name")
+  fileType     String   @map("file_type")
+  rowsDetected Int      @default(0) @map("rows_detected")
+  rowsImported Int      @default(0) @map("rows_imported")
+  duplicates   Int      @default(0)
+  missingEmail Int      @default(0) @map("missing_email")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("imports")
+}
+
+model ScrapeJob {
+  id          BigInt         @id @default(autoincrement())
+  status      String         @default("queued")
+  settings    Json           @default("{}")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  completedAt DateTime?      @map("completed_at") @db.Timestamptz
+  results     ScrapeResult[]
+
+  @@map("scrape_jobs")
+}
+
+model ScrapeResult {
+  id          BigInt    @id @default(autoincrement())
+  jobId       BigInt?   @map("job_id")
+  website     String
+  email       String?
+  phone       String?
+  contactPage String?   @map("contact_page")
+  confidence  Int      @default(0)
+  status      String   @default("review")
+  raw         Json     @default("{}")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  job         ScrapeJob? @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@map("scrape_results")
+}
+
+model VerificationResult {
+  id            BigInt   @id @default(autoincrement())
+  leadId        BigInt?  @map("lead_id")
+  email         String
+  syntaxValid   Boolean  @default(false) @map("syntax_valid")
+  domainValid   Boolean  @default(false) @map("domain_valid")
+  mxFound       Boolean  @default(false) @map("mx_found")
+  mailboxStatus String   @default("unknown") @map("mailbox_status")
+  risk          String   @default("review")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  lead          Lead?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@map("verification_results")
+}
+
+model Campaign {
+  id        BigInt   @id @default(autoincrement())
+  name      String
+  segment   String?
+  status    String   @default("draft")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  steps     CampaignStep[]
+  outbox    Outbox[]
+
+  @@map("campaigns")
+}
+
+model CampaignStep {
+  id         BigInt   @id @default(autoincrement())
+  campaignId BigInt  @map("campaign_id")
+  stepOrder  Int     @map("step_order")
+  delayDays  Int     @default(0) @map("delay_days")
+  subject    String
+  body       String
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@map("campaign_steps")
+}
+
+model Outbox {
+  id                BigInt    @id @default(autoincrement())
+  leadId            BigInt?   @map("lead_id")
+  campaignId        BigInt?   @map("campaign_id")
+  recipientEmail    String    @map("recipient_email")
+  subject           String
+  body              String
+  status            String    @default("queued")
+  providerMessageId String?   @map("provider_message_id")
+  error             String?
+  scheduledAt       DateTime? @map("scheduled_at") @db.Timestamptz
+  sentAt            DateTime? @map("sent_at") @db.Timestamptz
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lead              Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  campaign          Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@map("outbox")
+}
+
+model InboxMessage {
+  id          BigInt   @id @default(autoincrement())
+  leadId      BigInt?  @map("lead_id")
+  messageId   String?  @unique @map("message_id")
+  senderEmail String   @map("sender_email")
+  subject     String?
+  body        String?
+  intent      String   @default("open")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  lead        Lead?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@map("inbox_messages")
+}
+
+model Setting {
+  key   String @id
+  value String
+
+  @@map("settings")
+}
